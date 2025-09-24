@@ -1,0 +1,117 @@
+import React, { useState } from 'react';
+import { ArrowLeft, Shapes, Ruler } from 'lucide-react';
+import { useTranslation } from '../../hooks/useTranslation';
+
+interface GeometryBuilder6Props {
+  onBack: () => void;
+  currentUser: string;
+}
+
+type ShapeType = 'triangle' | 'square' | 'rectangle';
+
+interface SlotState { id: number; shape: ShapeType | null }
+
+const PALETTE: ShapeType[] = ['triangle', 'square', 'rectangle'];
+
+const label = (s: ShapeType) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const quizFor = (shape: ShapeType) => {
+  if (shape === 'triangle') return { q: 'Sum of interior angles of a triangle?', a: '180°' };
+  if (shape === 'square') return { q: 'Area of a square with side 4?', a: '16' };
+  return { q: 'Perimeter of a rectangle 3×5?', a: '16' };
+};
+
+const GeometryBuilder6: React.FC<GeometryBuilder6Props> = ({ onBack, currentUser }) => {
+  const { t } = useTranslation();
+  const [slots, setSlots] = useState<SlotState[]>([
+    { id: 1, shape: null },
+    { id: 2, shape: null },
+    { id: 3, shape: null },
+  ]);
+  const [quiz, setQuiz] = useState<{q: string; a: string} | null>(null);
+  const [answer, setAnswer] = useState('');
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const onDragStart = (e: React.DragEvent, shape: ShapeType) => {
+    e.dataTransfer.setData('text/plain', shape);
+  };
+
+  const handleDrop = (slotId: number, e: React.DragEvent) => {
+    e.preventDefault();
+    const shape = e.dataTransfer.getData('text/plain') as ShapeType;
+    setSlots(prev => prev.map(s => s.id === slotId ? { ...s, shape } : s));
+    setQuiz(quizFor(shape));
+    setAnswer('');
+    setFeedback(null);
+  };
+
+  const onDragOver = (e: React.DragEvent) => e.preventDefault();
+
+  const submitQuiz = () => {
+    if (!quiz) return;
+    if (answer.trim().toLowerCase() === quiz.a.toLowerCase()) {
+      setFeedback('Correct!');
+      setQuiz(null);
+    } else {
+      setFeedback('Try again!');
+    }
+  };
+
+  const reset = () => {
+    setSlots(slots.map(s => ({ ...s, shape: null })));
+    setQuiz(null);
+    setAnswer('');
+    setFeedback(null);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+      <div className="max-w-4xl mx-auto">
+        <div className="flex items-center justify-between mb-6">
+          <button onClick={onBack} className="flex items-center text-blue-600 hover:text-blue-800">
+            <ArrowLeft className="w-5 h-5 mr-2" /> {t('backToGames')}
+          </button>
+          <div className="hidden sm:block text-sm text-gray-700">{t('player') || 'Player'}: {currentUser}</div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="bg-white rounded-xl shadow-sm p-4">
+            <div className="flex items-center mb-3 text-gray-800 font-semibold"><Shapes className="w-5 h-5 mr-2" /> Shapes</div>
+            <div className="space-y-2">
+              {PALETTE.map((s) => (
+                <div key={s} draggable onDragStart={(e) => onDragStart(e, s)} className="px-3 py-2 rounded border bg-white hover:shadow cursor-move capitalize">
+                  {label(s)}
+                </div>
+              ))}
+            </div>
+            <button onClick={reset} className="mt-4 px-4 py-2 rounded bg-gray-100 text-gray-700 hover:bg-gray-200 border">Reset</button>
+          </div>
+
+          <div className="md:col-span-2 bg-white rounded-xl shadow-sm p-4">
+            <div className="flex items-center mb-3 text-gray-800 font-semibold"><Ruler className="w-5 h-5 mr-2" /> Build Houses</div>
+            <div className="grid grid-cols-3 gap-3">
+              {slots.map(s => (
+                <div key={s.id} onDrop={(e) => handleDrop(s.id, e)} onDragOver={onDragOver} className="aspect-square rounded-lg border-2 border-dashed flex items-center justify-center text-gray-500">
+                  {s.shape ? label(s.shape) : 'Drop shape'}
+                </div>
+              ))}
+            </div>
+
+            {quiz && (
+              <div className="mt-4 p-4 rounded bg-blue-50">
+                <div className="font-medium text-gray-800 mb-2">{quiz.q}</div>
+                <div className="flex items-center gap-2">
+                  <input value={answer} onChange={(e) => setAnswer(e.target.value)} className="px-3 py-2 border rounded w-48" placeholder="Your answer" />
+                  <button onClick={submitQuiz} className="px-3 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">Submit</button>
+                  {feedback && <div className={`text-sm ${feedback === 'Correct!' ? 'text-green-700' : 'text-red-700'}`}>{feedback}</div>}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default GeometryBuilder6;
